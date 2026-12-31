@@ -1,6 +1,7 @@
 import streamlit as st
 import pickle
 import numpy as np
+import pandas as pd
 
 # import the model
 pipe = pickle.load(open('pipe.pkl','rb'))
@@ -37,7 +38,7 @@ cpu = st.selectbox('CPU',df['Cpu brand'].unique())
 
 gpu = st.selectbox('GPU',df['Gpu brand'].unique())
 
-os = st.selectbox('OS',df['os'].unique())
+opsys = st.selectbox('OS',df['OpSys'].unique())
 
 if st.button('Predict Price'):
     # query
@@ -55,8 +56,13 @@ if st.button('Predict Price'):
     X_res = int(resolution.split('x')[0])
     Y_res = int(resolution.split('x')[1])
     ppi = ((X_res**2) + (Y_res**2))**0.5/screen_size
-    query = np.array([company,type,ram,weight,touchscreen,ips,ppi,cpu,hdd,ssd,gpu,os])
+    # column names and order must match the data the model was trained on
+    query = pd.DataFrame([{
+        'Company': company, 'TypeName': type, 'Inches': screen_size, 'Ram': ram,
+        'OpSys': opsys, 'Weight': weight, 'Touchscreen': touchscreen, 'Ips': ips,
+        'ppi': ppi, 'Cpu brand': cpu, 'Gpu brand': gpu,
+        'os': df.loc[df['OpSys'] == opsys, 'os'].iloc[0],
+    }])
 
-    query = query.reshape(1,12)
     st.title("The predicted price of this configuration is " + str(int(np.exp(pipe.predict(query)[0]))))
 
